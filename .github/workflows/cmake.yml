@@ -156,17 +156,22 @@ jobs:
         run: |
           /usr/bin/python3 scripts/fetch_nasa_moon.py --output "$RUNNER_TEMP/lroc_color_2k.jpg"
           test -s "$RUNNER_TEMP/lroc_color_2k.jpg"
+      - name: Fetch Mercury observation mosaic and IAU constants
+        shell: bash
+        run: |
+          curl -fL --retry 3 --connect-timeout 30 https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc -o "$RUNNER_TEMP/kernels/pck00011.tpc"
+          /usr/bin/python3 scripts/fetch_mercury.py --output "$RUNNER_TEMP/mercury.png"
       - name: Validate experimental unified GPU sphere renderer
         shell: bash
         run: |
-          for body in 399 301; do
+          for body in 399 301 199; do
             env ATLAS_SPICE_KERNEL_DIR="$RUNNER_TEMP/kernels" LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=3.3 QT_QPA_PLATFORM=xcb \
-              xvfb-run -a -s "-screen 0 1280x900x24" ./build-gui/CelestialAtlas --explore --explorer-focus "$body" --utc 2024-03-25T07:00:00Z --texture "$RUNNER_TEMP/bluemarble-2048.png" --moon-texture "$RUNNER_TEMP/lroc_color_2k.jpg" --explorer-screenshot "$PWD/CelestialAtlas-explorer-$body.png"
+              xvfb-run -a -s "-screen 0 1280x900x24" ./build-gui/CelestialAtlas --explore --explorer-focus "$body" --utc 2024-03-25T07:00:00Z --texture "$RUNNER_TEMP/bluemarble-2048.png" --moon-texture "$RUNNER_TEMP/lroc_color_2k.jpg" --mercury-texture "$RUNNER_TEMP/mercury.png" --explorer-screenshot "$PWD/CelestialAtlas-explorer-$body.png"
           done
           /usr/bin/python3 - <<'PY'
           import json
           from PIL import Image
-          for body in (399,301):
+          for body in (399,301,199):
               path=f"CelestialAtlas-explorer-{body}.png"
               im=Image.open(path).convert("RGB")
               center=im.crop((im.width//3,im.height//3,im.width*2//3,im.height*2//3))

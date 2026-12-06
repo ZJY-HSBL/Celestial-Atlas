@@ -49,6 +49,9 @@ public:
  // All targets share one locked kernel pool, origin and epoch. Failure returns no snapshot.
  std::optional<universe::UniverseSnapshot> sampleSnapshot(int originId,std::span<const int> targets,
      std::chrono::system_clock::time_point utc,std::string& error) const;
+ bool loadPlanetConstants(const std::string& path,std::string& error);
+ bool sampleBodyRotation(const std::string& frame,std::chrono::system_clock::time_point utc,
+                         std::array<double,9>& rotation,std::string& error)const;
  bool loadMoonOrientation(const std::string& frameKernel,const std::string& lunarPck,std::string& error);
  bool sampleMoonBodyFrame(std::chrono::system_clock::time_point utc,LunarBodyFrame& value,std::string& error) const;
  bool lunarOrientationReady()const{return moonOrientationReady_;}

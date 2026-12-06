@@ -25,3 +25,7 @@ Run `CelestialAtlas --explore --texture <NASA Earth PNG> --moon-texture <NASA Mo
 ## Outstanding
 
 Real planet-center kernels/texture manifests for all planets, accurate Earth rotation, camera flight/interpolation and collision handling, time playback, scene picking, GPU star catalog, physical atmospheres/rings, tile LOD, assets UI, Windows physical GPU validation. No fabricated stellar background or planetary textures. No performance target is claimed without benchmark data.
+
+## Second vertical slice
+
+A three-stage retreat/translate/approach camera flight uses smoothstep and logarithmic distance interpolation. It follows the destination in the current snapshot; manual orbit/zoom is disabled during the 2.6-second transition. This is UI navigation, not physical travel or general collision avoidance. Mercury uses the actual center (199) rather than barycenter 1, IAU_MERCURY to J2000 via NAIF pck00011.tpc, mean-radius sphere and the MESSENGER MDIS enhanced-color global mosaic (USGS source, Wikimedia public-domain derivative, SHA-256 provenance). Other planets still use system barycenter markers. The optional PCK and texture must be supplied; no synthetic substitute is labeled observation. CI now requires the real Mercury capture as well as Earth and Moon. The main branch is unchanged. Run with --mercury-texture path after downloading via scripts/fetch_mercury.py and placing pck00011.tpc in the kernel directory.

@@ -149,6 +149,32 @@ std::optional<universe::UniverseSnapshot> SpiceEphemeris::sampleSnapshot(int ori
  error="CSPICE not enabled; solar-system snapshot unavailable";return std::nullopt;
 #endif
 }
+bool SpiceEphemeris::loadPlanetConstants(const std::string& path,std::string& error){
+ error.clear();
+#if ATLAS_HAS_CSPICE
+ std::lock_guard guard(spiceMutex());
+ if(!ready_||!std::filesystem::is_regular_file(path)){error="Planetary PCK unavailable";return false;}
+ furnsh_c(path.c_str());if(failed_c()){error=spiceError();return false;}return true;
+#else
+ (void)path;error="CSPICE unavailable";return false;
+#endif
+}
+bool SpiceEphemeris::sampleBodyRotation(const std::string& frame,std::chrono::system_clock::time_point utc,
+ std::array<double,9>& rotation,std::string& error)const{
+ error.clear();
+#if ATLAS_HAS_CSPICE
+ std::lock_guard guard(spiceMutex());
+ if(!ready_){error="SPICE unavailable";return false;}
+ SpiceDouble et=0,r[3][3];const auto stamp=isoUtc(utc);
+ str2et_c(stamp.c_str(),&et);if(failed_c()){error=spiceError();return false;}
+ pxform_c(frame.c_str(),"J2000",et,r);if(failed_c()){error=spiceError();return false;}
+ std::array<double,9> result{};
+ for(int i=0;i<3;++i)for(int j=0;j<3;++j)result[3*i+j]=r[i][j];
+ rotation=result;return true;
+#else
+ (void)frame;(void)utc;(void)rotation;error="CSPICE unavailable";return false;
+#endif
+}
 bool SpiceEphemeris::loadMoonOrientation(const std::string& frameKernel,const std::string& lunarPck,
  std::string& error){
  error.clear();

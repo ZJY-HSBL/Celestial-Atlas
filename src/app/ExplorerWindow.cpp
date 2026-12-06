@@ -17,7 +17,7 @@
 #include <QJsonObject>
 #include <QPixmap>
 namespace atlas {
-ExplorerWindow::ExplorerWindow(const QString& earthPath,const QString& moonPath,QWidget* parent):QMainWindow(parent){
+ExplorerWindow::ExplorerWindow(const QString& earthPath,const QString& moonPath,const QString& mercuryPath,QWidget* parent):QMainWindow(parent){
  setWindowTitle(QStringLiteral("Celestial Atlas | Universe Explorer — development preview"));resize(1200,760);
  auto* page=new QWidget;auto* root=new QVBoxLayout(page);root->setContentsMargins(12,10,12,10);
  auto* top=new QHBoxLayout;auto* title=new QLabel(QStringLiteral("CELESTIAL ATLAS   /   UNIVERSE"));
@@ -25,7 +25,8 @@ ExplorerWindow::ExplorerWindow(const QString& earthPath,const QString& moonPath,
  auto* targets=new QComboBox;
  int index=0,earthIndex=0;
  for(const auto& body:universe::solarSystemCatalog()){
-  targets->addItem(QString::fromUtf8(body.englishName.data(),int(body.englishName.size())),body.id);
+  if(body.id==1)targets->addItem(QStringLiteral("Mercury / 水星"),199);
+  else targets->addItem(QString::fromUtf8(body.englishName.data(),int(body.englishName.size())),body.id);
   if(body.id==399)earthIndex=index;++index;
  }
  targets->setCurrentIndex(earthIndex);top->addWidget(targets);
@@ -46,21 +47,26 @@ ExplorerWindow::ExplorerWindow(const QString& earthPath,const QString& moonPath,
  const QDir kernels(path);std::string error;
  ready_=spice_.loadKernels(kernels.filePath("naif0012.tls").toStdString(),kernels.filePath("de442s.bsp").toStdString(),error);
  if(ready_)spice_.loadMoonOrientation(kernels.filePath("moon_de440_250416.tf").toStdString(),kernels.filePath("moon_pa_de440_200625.bpc").toStdString(),error);
- view_->setImages(QImage(earthPath),QImage(moonPath));refresh();
+ if(ready_)planetPckReady_=spice_.loadPlanetConstants(kernels.filePath("pck00011.tpc").toStdString(),error);
+ view_->setImages(QImage(earthPath),QImage(moonPath));view_->setMercuryImage(QImage(mercuryPath));refresh();
 }
 void ExplorerWindow::setUtc(const QDateTime& time){utc_->setDateTime(time.toUTC());refresh();}
-void ExplorerWindow::focus(int id){view_->focus(id);}
+void ExplorerWindow::focus(int id){view_->focus(id,false);}
 void ExplorerWindow::refresh(){
  using namespace std::chrono;
  const auto t=system_clock::time_point(milliseconds(utc_->dateTime().toMSecsSinceEpoch()));
  std::string error;
- auto ids=universe::solarSystemTargetIds();auto snapshot=spice_.sampleSnapshot(10,ids,t,error);
+ auto ids=universe::solarSystemTargetIds();ids.push_back(199);auto snapshot=spice_.sampleSnapshot(10,ids,t,error);
  std::optional<astro::LunarBodyFrame> lunar;
  astro::LunarBodyFrame frame;std::string frameError;
  if(snapshot&&spice_.sampleMoonBodyFrame(t,frame,frameError))lunar=frame;
  status_->setText(snapshot?(lunar?QStringLiteral("JPL DE442s · DE440 lunar frame · Earth GMST approximate"):
  QStringLiteral("JPL positions available · lunar attitude unavailable")):QStringLiteral("Ephemeris unavailable: ")+QString::fromStdString(error));
+ std::array<double,9> mercury{};std::string mercuryError;
+ const bool mercuryReady=snapshot&&planetPckReady_&&spice_.sampleBodyRotation("IAU_MERCURY",t,mercury,mercuryError);
+ view_->setMercuryRotation(mercuryReady?std::optional{mercury}:std::nullopt);
  view_->setEpoch(std::move(snapshot),astro::solarGeometry(t).greenwichMeanSiderealDeg,std::move(lunar));
+ if(!mercuryReady)status_->setText(status_->text()+QStringLiteral(" · Mercury PCK unavailable"));
 }
 bool ExplorerWindow::capture(const QString& path){
  if(!view_->isValid()||!view_->captureReady())return false;
@@ -69,7 +75,7 @@ bool ExplorerWindow::capture(const QString& path){
  QJsonObject m{{"renderer","OpenGL 3.3 shared GPU sphere scene"},{"focus_naif_id",view_->focusId()},
  {"simulated_utc",utc_->dateTime().toUTC().toString(Qt::ISODate)},{"frame","Sun-centered geometric J2000"},
  {"earth_texture","NASA Blue Marble"},{"moon_texture","NASA LROC"},{"earth_attitude","approximate GMST"},
- {"planet_barycenters","markers only"},{"physical_scale",true}};
+ {"planet_barycenters","markers only"},{"mercury_texture","USGS MESSENGER MDIS enhanced color, not natural color"},{"mercury_attitude","IAU_MERCURY / pck00011.tpc"},{"physical_scale",true}};
  QSaveFile out(path+".provenance.json");
  if(!out.open(QIODevice::WriteOnly))return false;
  auto data=QJsonDocument(m).toJson();return out.write(data)==data.size()&&out.commit();

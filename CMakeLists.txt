@@ -18,7 +18,8 @@ add_library(atlas_astronomy STATIC
  src/universe/BodyCatalog.cpp
  src/universe/OrbitCamera.cpp
  src/universe/EphemerisTrails.cpp
- src/universe/SpatialCamera.cpp)
+ src/universe/SpatialCamera.cpp
+ src/universe/CameraFlight.cpp)
 if(ATLAS_ENABLE_CSPICE)
  find_path(CSPICE_INCLUDE_DIR NAMES SpiceUsr.h PATHS "${CSPICE_ROOT}/include" NO_DEFAULT_PATH REQUIRED)
  find_file(CSPICE_LIBRARY NAMES cspice.a cspice.lib PATHS "${CSPICE_ROOT}/lib" NO_DEFAULT_PATH REQUIRED)
@@ -59,6 +60,9 @@ if(BUILD_TESTING)
  add_executable(atlas_spatial_tests tests/SpatialCameraTests.cpp)
  target_link_libraries(atlas_spatial_tests PRIVATE atlas_astronomy)
  add_test(NAME spatial_camera COMMAND atlas_spatial_tests)
+ add_executable(atlas_flight_tests tests/CameraFlightTests.cpp)
+ target_link_libraries(atlas_flight_tests PRIVATE atlas_astronomy)
+ add_test(NAME camera_flight COMMAND atlas_flight_tests)
  if(ATLAS_ENABLE_CSPICE)
   add_executable(atlas_spice_kernel_tests tests/SpiceKernelTests.cpp)
   target_link_libraries(atlas_spice_kernel_tests PRIVATE atlas_astronomy)

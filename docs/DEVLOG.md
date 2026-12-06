@@ -31,3 +31,8 @@
 ## Rebuild / unified universe — first vertical slice (development branch)
 
 Reviewed actual pinned Celestia and OpenSpace observer, scene graph, navigation and globe APIs; see REBUILD.md. Added an independent double-precision SpatialCamera, shared OpenGL 3.3 sphere rendering, real-scale Sun/Earth/Moon geometry, existing NASA texture loading, explicit barycenter markers, a minimal explorer window and a capture CLI. Added camera tests and real GPU Earth/Moon frame regression steps. No new release or changes to main; CI and visual review required. No external source code copied.
+
+## Rebuild — camera flight and Mercury
+
+- First unified-renderer CI passed Linux core, Linux GPU frames, Windows build (run 47647937900); release skipped as intended.
+- Added independently tested continuous camera flight, focus-relative interpolation and actual Mercury center/IAU orientation/observed enhanced-color texture. Added a provenance-producing downloader and CI screenshot gate for Mercury. Fixed default cached Moon texture path. Other planets remain barycenter markers; flight is not collision-free free navigation. No release, main remains stable. The new external resource has not been confirmed until CI downloads and validates it.

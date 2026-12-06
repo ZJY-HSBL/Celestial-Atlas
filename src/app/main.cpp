@@ -32,6 +32,7 @@ int main(int argc,char* argv[]){
  QCommandLineOption explorerCaptureOpt("explorer-screenshot","Capture the new GPU viewport and exit","path");
  QCommandLineOption explorerFocusOpt("explorer-focus","NAIF focus ID for the new explorer","id","399");
  parser.addOption(explorerOpt);parser.addOption(explorerCaptureOpt);parser.addOption(explorerFocusOpt);
+ QCommandLineOption mercuryOpt("mercury-texture","USGS MESSENGER global enhanced-color mosaic PNG","path");parser.addOption(mercuryOpt);
  QCommandLineOption selfTestOpt("spice-self-test","Run actual NAIF SPICE lunar geometry and frame test using packaged kernels; exit with status.");
  parser.addOption(selfTestOpt);
  parser.addVersionOption();
@@ -82,8 +83,8 @@ int main(int argc,char* argv[]){
  }
  if(parser.isSet(explorerOpt)||parser.isSet(explorerCaptureOpt)){
   const QString earth=parser.isSet(textureOpt)?parser.value(textureOpt):atlas::TextureDownloader::expectedImagePath();
-  const QString moon=parser.isSet(moonTextureOpt)?parser.value(moonTextureOpt):QString{};
-  atlas::ExplorerWindow explorer(earth,moon);
+  const QString moon=parser.isSet(moonTextureOpt)?parser.value(moonTextureOpt):atlas::TextureDownloader::moonExpectedImagePath();
+  atlas::ExplorerWindow explorer(earth,moon,parser.value(mercuryOpt));
   if(parser.isSet(utcOpt)){
    const auto utc=QDateTime::fromString(parser.value(utcOpt),Qt::ISODate);
    if(!utc.isValid()||utc.timeSpec()==Qt::LocalTime)return 6;
