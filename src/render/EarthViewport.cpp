@@ -104,6 +104,7 @@ void EarthViewport::setEarthMoonSystem(const astro::SolarLunarSample& data,
  const astro::LunarBodyFrame& body){
  try{systemLayout_=astro::earthMoonLayout(data.earthToMoonJ2000Km,distanceCompression_);}
  catch(const std::exception&){clearEarthMoonSystem();return;}
+ if(data.ephemerisTimeTdbSeconds!=body.ephemerisTimeTdbSeconds){clearEarthMoonSystem();return;}
  trueMoonJ2000Km_=data.earthToMoonJ2000Km;
  const auto& center=systemLayout_.moonCenterJ2000EarthRadii;
  moonCenterScene_=QVector3D(float(center[0]),float(center[2]),float(center[1]));

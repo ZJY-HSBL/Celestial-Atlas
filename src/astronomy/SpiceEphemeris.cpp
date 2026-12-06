@@ -123,6 +123,32 @@ bool SpiceEphemeris::sampleState(int targetId,int observerId,std::chrono::system
  error="CSPICE not enabled; geometric J2000 state unavailable";return false;
 #endif
 }
+std::optional<universe::UniverseSnapshot> SpiceEphemeris::sampleSnapshot(int originId,
+ std::span<const int> targets,std::chrono::system_clock::time_point utc,std::string& error) const {
+ error.clear();
+#if ATLAS_HAS_CSPICE
+ std::lock_guard guard(spiceMutex());
+ if(!ready_){error="No valid SPICE kernels loaded";return std::nullopt;}
+ SpiceDouble et=0;
+ const auto stamp=isoUtc(utc);
+ str2et_c(stamp.c_str(),&et);
+ if(failed_c()){error=spiceError();return std::nullopt;}
+ std::vector<universe::BodyPosition> positions;
+ positions.reserve(targets.size());
+ for(const int id:targets){
+  if(id==originId){error="Snapshot targets must exclude the origin";return std::nullopt;}
+  SpiceDouble state[6]{},lt=0;
+  spkez_c(id,et,"J2000","NONE",originId,state,&lt);
+  if(failed_c()){error=spiceError();return std::nullopt;}
+  positions.push_back({id,{state[0],state[1],state[2]}});
+ }
+ try {return universe::UniverseSnapshot(originId,et,std::move(positions));}
+ catch(const std::exception& e){error=e.what();return std::nullopt;}
+#else
+ (void)originId;(void)targets;(void)utc;
+ error="CSPICE not enabled; solar-system snapshot unavailable";return std::nullopt;
+#endif
+}
 bool SpiceEphemeris::loadMoonOrientation(const std::string& frameKernel,const std::string& lunarPck,
  std::string& error){
  error.clear();

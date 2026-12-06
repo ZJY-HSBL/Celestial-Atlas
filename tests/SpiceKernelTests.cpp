@@ -1,4 +1,5 @@
 #include "astronomy/SpiceEphemeris.hpp"
+#include "universe/BodyCatalog.hpp"
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -38,6 +39,18 @@ int main(int argc,char** argv){
   }
   const auto marsDistance=std::hypot(marsBarycenter.positionKm[0],marsBarycenter.positionKm[1],marsBarycenter.positionKm[2]);
   if(!(marsDistance>190000000&&marsDistance<260000000))throw std::runtime_error("Mars barycenter distance invalid");
+  const auto ids=atlas::universe::solarSystemTargetIds();
+  const auto snapshot=spice.sampleSnapshot(10,ids,epoch,error);
+  if(!snapshot||snapshot->bodies().size()!=10)throw std::runtime_error("solar system snapshot: "+error);
+  const auto earthMoon=snapshot->relativeKm(301,399);
+  for(int i=0;i<3;++i)if(std::abs(earthMoon[i]-moonState.positionKm[i])>1e-5)
+   throw std::runtime_error("heliocentric snapshot inconsistent with geocentric state");
+  const auto laterSnapshot=spice.sampleSnapshot(10,ids,epoch+hours(24),error);
+  if(!laterSnapshot||laterSnapshot->positionKm(399)==snapshot->positionKm(399))
+   throw std::runtime_error("snapshot time evolution");
+  const std::vector<int> invalidIds{399,123456789};
+  if(spice.sampleSnapshot(10,invalidIds,epoch,error)||error.empty())
+   throw std::runtime_error("partial snapshot must not be returned");
   const auto saved=moonState;
   if(spice.sampleState(123456789,399,epoch,moonState,error)||error.empty()||
      moonState.positionKm!=saved.positionKm||moonState.targetId!=saved.targetId)

@@ -4,9 +4,9 @@
 
 [Releases](https://github.com/ZJY-HSBL/Celestial-Atlas/releases) · [CI](https://github.com/ZJY-HSBL/Celestial-Atlas/actions) · [Scientific Integrity](docs/scientific-integrity.md) · [SPICE Guide](docs/SPICE-INTEGRATION.md)
 
-## Development — Universe Core (first increment)
+## v0.8.0 development — Solar System Ephemeris Navigator
 
-The main branch introduces an immutable geometric J2000 snapshot, generic NAIF target/observer state queries (position and velocity), and double-precision camera-relative coordinate conversion. The shared Earth–Moon view uses the snapshot for physical lighting vectors; overview orbit/zoom are preserved across ephemeris refreshes. Full multi-body rendering, Earth orientation and large-scale camera integration remain future work. See [development log](docs/DEVLOG.md) and [architecture](docs/architecture.md).
+The main branch adds a solar-system ephemeris navigator: click the left sidebar button to inspect a synchronized Sun-centered J2000 XY projection and XYZ coordinate table for the Sun, Earth, Moon and seven planetary-system barycenters. Full and inner-system views share the simulation UTC; markers are not physical sizes. No orbit lines or invented textures are shown. The core provides an immutable geometric J2000 snapshot, generic NAIF target/observer state queries (position and velocity), and double-precision camera-relative coordinate conversion. The shared Earth–Moon view uses the snapshot for physical lighting vectors; overview orbit/zoom are preserved across ephemeris refreshes. Full multi-body rendering, Earth orientation and large-scale camera integration remain future work. See [development log](docs/DEVLOG.md) and [architecture](docs/architecture.md).
 
 ## v0.7.0 — Precision Earth–Moon on Windows / Windows 原生 CSPICE
 

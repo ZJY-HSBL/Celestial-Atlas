@@ -1,5 +1,8 @@
 #pragma once
 #include "astronomy/MoonGeometry.hpp"
+#include "universe/UniverseSnapshot.hpp"
+#include <optional>
+#include <span>
 #include <chrono>
 #include <string>
 namespace atlas::astro {
@@ -43,6 +46,9 @@ public:
  // Returns false without changing value if kernels or the requested state are unavailable.
  bool sampleState(int targetId,int observerId,std::chrono::system_clock::time_point utc,
                   GeometricState& value,std::string& error) const;
+ // All targets share one locked kernel pool, origin and epoch. Failure returns no snapshot.
+ std::optional<universe::UniverseSnapshot> sampleSnapshot(int originId,std::span<const int> targets,
+     std::chrono::system_clock::time_point utc,std::string& error) const;
  bool loadMoonOrientation(const std::string& frameKernel,const std::string& lunarPck,std::string& error);
  bool sampleMoonBodyFrame(std::chrono::system_clock::time_point utc,LunarBodyFrame& value,std::string& error) const;
  bool lunarOrientationReady()const{return moonOrientationReady_;}

@@ -10,3 +10,12 @@
 - Existing three display modes remain unchanged. No claim of eight-planet rendering, full camera migration, precise Earth orientation or Windows GPU verification.
 - Validation: GitHub Actions is configured to build the C++ core, Windows CSPICE GUI and Linux real render regression; consult run results before treating the increment as verified.
 - Versioning: this increment is targeted at v0.7.1, a foundation for v0.8.0. Published v0.7.0 assets remain immutable.
+
+## v0.8.0 — Solar System Ephemeris Navigator
+
+- v0.7.1 Linux core, Windows CSPICE GUI, Linux real-render and release jobs all passed (run 47639813695).
+- Added a ten-object NAIF catalog with a navigation hierarchy and explicit body-center versus system-barycenter distinctions.
+- Added atomic all-target CSPICE snapshot sampling at one geometric J2000 epoch, with missing-target failure and no partial output.
+- Added a real Qt solar-system navigator with two zoom presets, live simulation time, projected J2000 coordinates and a full XYZ table. Moon symbol is omitted at AU scale; its coordinates remain listed. No fictitious orbits or imagery.
+- Fixed stale lunar-frame handling when a position sample fails; shared-space samples must have identical epochs. Updated screenshot provenance version.
+- Added catalog and full real-kernel snapshot tests. Existing CI gates v0.8.0 packaging on core, CSPICE Windows and Linux Earth–Moon render verification. The new navigator has not yet received its own pixel regression or Windows GPU test; no claim of full 3D solar-system rendering.

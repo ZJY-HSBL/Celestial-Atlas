@@ -1,4 +1,5 @@
 #include "app/MainWindow.hpp"
+#include "app/SolarSystemDialog.hpp"
 #include "astronomy/SolarGeometry.hpp"
 #include "render/EarthViewport.hpp"
 #include <QComboBox>
@@ -71,7 +72,19 @@ MainWindow::MainWindow(QWidget* parent):QMainWindow(parent),downloader_(this),mo
  leftLayout->addWidget(earthNav_);
  leftLayout->addWidget(moonNav_);
  leftLayout->addWidget(label(QStringLiteral("◌  地月双天体导航"),"planned"));
- leftLayout->addWidget(label(QStringLiteral("◌  太阳系导航\n     下一阶段"),"planned"));
+ auto* solarNavigator=new QPushButton(QStringLiteral("太阳系星历导航"),left);
+ leftLayout->addWidget(solarNavigator);
+ auto* solarDialog=new SolarSystemDialog(this);
+ connect(solarNavigator,&QPushButton::clicked,this,[this,solarDialog]{
+  const auto timestamp=std::chrono::system_clock::time_point(std::chrono::milliseconds(qint64(simulatedMilliseconds_)));
+  solarDialog->updateEpoch(spice_,timestamp);solarDialog->show();solarDialog->raise();solarDialog->activateWindow();
+ });
+ connect(&frameTimer_,&QTimer::timeout,solarDialog,[this,solarDialog]{
+  if(solarDialog->isVisible()){
+   const auto timestamp=std::chrono::system_clock::time_point(std::chrono::milliseconds(qint64(simulatedMilliseconds_)));
+   solarDialog->updateEpoch(spice_,timestamp);
+  }
+ });
  leftLayout->addWidget(label(QStringLiteral("✧  地面真实星空\n     下一阶段"),"planned"));
  leftLayout->addWidget(label(QStringLiteral("◇  恒星际导航\n     后续阶段"),"planned"));
  leftLayout->addStretch();
@@ -359,7 +372,8 @@ void MainWindow::refreshStatus(){
  if(spice_.ready()){
   astro::SolarLunarSample result;
   std::string error;
-  if(spice_.sample(timestamp,result,error)){
+  const bool sampleOk=spice_.sample(timestamp,result,error);
+  if(sampleOk){
    moonInfo_->setText(QStringLiteral(
     "数据：JPL DE442s / NAIF CSPICE\n"
     "月面照明比例  %1%\n"
@@ -374,7 +388,7 @@ void MainWindow::refreshStatus(){
   }else{
    moonInfo_->setText(QStringLiteral("JPL 星历计算失败：%1").arg(QString::fromStdString(error)));
   }
-  if(spice_.lunarOrientationReady()){
+  if(sampleOk&&spice_.lunarOrientationReady()){
    astro::LunarBodyFrame bodyFrame;
    if(spice_.sampleMoonBodyFrame(timestamp,bodyFrame,error)){
     viewport_->setMoonBodyFrame(bodyFrame);
@@ -392,7 +406,7 @@ void MainWindow::refreshStatus(){
    }
   }
  }
- if(!systemUpdated)viewport_->clearEarthMoonSystem();
+ if(!systemUpdated){viewport_->clearEarthMoonSystem();viewport_->clearMoonBodyFrame();}
  if(viewport_->scene()==EarthViewport::Scene::EarthMoon){
   systemInfo_->setText(systemUpdated?
    QStringLiteral("JPL DE442s 地月中心距 %1 km\n渲染间距压缩 %2 倍\n地球/月球半径比例 1:%3\n双球在共同 J2000 场景中")
@@ -429,7 +443,7 @@ bool MainWindow::captureWorkbench(const QString& outputPath){
  const QPixmap pixels=grab();
  if(pixels.isNull()||pixels.width()<300||pixels.height()<300||!pixels.save(outputPath,"PNG"))return false;
  QJsonObject provenance{
-  {"application","Celestial Atlas 0.7.0"},
+  {"application","Celestial Atlas 0.8.0"},
   {"capture_kind","Full actual Qt application window including native OpenGL viewport"},
   {"simulated_utc",QDateTime::fromMSecsSinceEpoch(qint64(simulatedMilliseconds_),Qt::UTC).toString(Qt::ISODate)},
   {"earth_texture_source","https://svs.gsfc.nasa.gov/2915/"},
@@ -464,7 +478,7 @@ bool MainWindow::captureViewport(const QString& outputPath){
  const QImage pixels=viewport_->grabFramebuffer();
  if(pixels.isNull()||pixels.width()<100||pixels.height()<100||!pixels.save(outputPath,"PNG"))return false;
  QJsonObject provenance{
-  {"application","Celestial Atlas 0.7.0"},
+  {"application","Celestial Atlas 0.8.0"},
   {"capture_kind","Unmodified rendered OpenGL viewport screenshot"},
   {"simulated_utc",QDateTime::fromMSecsSinceEpoch(qint64(simulatedMilliseconds_),Qt::UTC).toString(Qt::ISODate)},
   {"earth_texture_source","https://svs.gsfc.nasa.gov/2915/"},
