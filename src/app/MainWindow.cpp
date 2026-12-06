@@ -75,6 +75,7 @@ MainWindow::MainWindow(QWidget* parent):QMainWindow(parent),downloader_(this),mo
  auto* solarNavigator=new QPushButton(QStringLiteral("太阳系星历导航"),left);
  leftLayout->addWidget(solarNavigator);
  auto* solarDialog=new SolarSystemDialog(this);
+ solarDialog_=solarDialog;
  connect(solarNavigator,&QPushButton::clicked,this,[this,solarDialog]{
   const auto timestamp=std::chrono::system_clock::time_point(std::chrono::milliseconds(qint64(simulatedMilliseconds_)));
   solarDialog->updateEpoch(spice_,timestamp);solarDialog->show();solarDialog->raise();solarDialog->activateWindow();
@@ -416,6 +417,14 @@ void MainWindow::refreshStatus(){
    QStringLiteral("缺少 JPL DE442s + DE440 姿态数据，不生成虚构轨道。"));
  }
 }
+void MainWindow::openSolarNavigator(){
+ const auto t=std::chrono::system_clock::time_point(std::chrono::milliseconds(qint64(simulatedMilliseconds_)));
+ solarDialog_->updateEpoch(spice_,t);solarDialog_->show();solarDialog_->raise();
+}
+bool MainWindow::captureSolarNavigator(const QString& path){
+ if(!solarDialog_->loadTrails())return false;
+ return solarDialog_->capture(path);
+}
 void MainWindow::focusDaylight(){viewport_->focusDaylight();}
 void MainWindow::setSimulationTimeUtc(const QDateTime& utc){
  simulatedMilliseconds_=double(utc.toUTC().toMSecsSinceEpoch());
@@ -443,7 +452,7 @@ bool MainWindow::captureWorkbench(const QString& outputPath){
  const QPixmap pixels=grab();
  if(pixels.isNull()||pixels.width()<300||pixels.height()<300||!pixels.save(outputPath,"PNG"))return false;
  QJsonObject provenance{
-  {"application","Celestial Atlas 0.8.0"},
+  {"application","Celestial Atlas " ATLAS_VERSION},
   {"capture_kind","Full actual Qt application window including native OpenGL viewport"},
   {"simulated_utc",QDateTime::fromMSecsSinceEpoch(qint64(simulatedMilliseconds_),Qt::UTC).toString(Qt::ISODate)},
   {"earth_texture_source","https://svs.gsfc.nasa.gov/2915/"},
@@ -478,7 +487,7 @@ bool MainWindow::captureViewport(const QString& outputPath){
  const QImage pixels=viewport_->grabFramebuffer();
  if(pixels.isNull()||pixels.width()<100||pixels.height()<100||!pixels.save(outputPath,"PNG"))return false;
  QJsonObject provenance{
-  {"application","Celestial Atlas 0.8.0"},
+  {"application","Celestial Atlas " ATLAS_VERSION},
   {"capture_kind","Unmodified rendered OpenGL viewport screenshot"},
   {"simulated_utc",QDateTime::fromMSecsSinceEpoch(qint64(simulatedMilliseconds_),Qt::UTC).toString(Qt::ISODate)},
   {"earth_texture_source","https://svs.gsfc.nasa.gov/2915/"},

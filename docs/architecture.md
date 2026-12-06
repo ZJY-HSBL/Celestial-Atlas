@@ -52,3 +52,7 @@ The source supports `ATLAS_ENABLE_CSPICE=ON` on both Linux and Windows. On Windo
 ## v0.8.0 Solar System Navigator
 
 `BodyCatalog` registers ten NAIF objects and their navigation parents. For DE442s coverage the outer planets use explicit system barycenters, not fabricated center coordinates. `sampleSnapshot` resolves the entire set under one kernel mutex and one TDB epoch, returning no data on any failure. The Qt navigator uses the existing simulation UTC, refreshes only on changed whole seconds while visible, and displays a J2000 XY projection and XYZ table in AU; it does not depict orbital curves or physical radii. The existing three OpenGL modes remain intact. Full multi-body 3D rendering and Earth PCK integration are subsequent increments.
+
+## v0.9.0: 3D navigation
+
+OrbitCamera uses double-precision focus-relative J2000 coordinates and a perspective projection with near clipping. SolarSystemMap uses Qt painter for depth-sorted markers and sampled polylines; it is not a GPU mesh renderer. EphemerisTrails queries synchronized Sun-centered snapshots at 129 epochs across a fixed 365-day interval on demand. The date range stays visible even as simulation time changes. Moon trails are omitted in the AU-scale overview. The existing OpenGL globe scenes remain untouched. The screenshot CLI exercises the real navigator, not an illustration.

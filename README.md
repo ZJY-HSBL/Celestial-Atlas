@@ -4,7 +4,11 @@
 
 [Releases](https://github.com/ZJY-HSBL/Celestial-Atlas/releases) · [CI](https://github.com/ZJY-HSBL/Celestial-Atlas/actions) · [Scientific Integrity](docs/scientific-integrity.md) · [SPICE Guide](docs/SPICE-INTEGRATION.md)
 
-## v0.8.0 development — Solar System Ephemeris Navigator
+## v0.9.0 development — 3D Solar System Navigation
+
+The solar navigator now projects real JPL positions through a double-precision 3D perspective camera. Drag to orbit, scroll to zoom, click markers or table rows to follow an object. Sample the preceding 365 days (129 JPL positions per planet/system) as historical trails; the explicitly dated curves are not complete orbits. Body markers are not physical sphere sizes or observed textures. The Qt painter navigator is separate from the existing OpenGL Earth/Moon globe renderer. CI captures the actual navigator with provenance.
+
+## v0.8.0 — Solar System Ephemeris Navigator
 
 The main branch adds a solar-system ephemeris navigator: click the left sidebar button to inspect a synchronized Sun-centered J2000 XY projection and XYZ coordinate table for the Sun, Earth, Moon and seven planetary-system barycenters. Full and inner-system views share the simulation UTC; markers are not physical sizes. No orbit lines or invented textures are shown. The core provides an immutable geometric J2000 snapshot, generic NAIF target/observer state queries (position and velocity), and double-precision camera-relative coordinate conversion. The shared Earth–Moon view uses the snapshot for physical lighting vectors; overview orbit/zoom are preserved across ephemeris refreshes. Full multi-body rendering, Earth orientation and large-scale camera integration remain future work. See [development log](docs/DEVLOG.md) and [architecture](docs/architecture.md).
 

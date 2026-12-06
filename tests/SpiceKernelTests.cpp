@@ -1,5 +1,6 @@
 #include "astronomy/SpiceEphemeris.hpp"
 #include "universe/BodyCatalog.hpp"
+#include "universe/EphemerisTrails.hpp"
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -51,6 +52,12 @@ int main(int argc,char** argv){
   const std::vector<int> invalidIds{399,123456789};
   if(spice.sampleSnapshot(10,invalidIds,epoch,error)||error.empty())
    throw std::runtime_error("partial snapshot must not be returned");
+  const int trailTargets[]={399,4};
+  const auto trail=atlas::universe::sampleTrails(spice,epoch,trailTargets,30,16,error);
+  if(!trail||trail->bodies.size()!=2||trail->bodies[0].positionsKm.size()!=17||
+     trail->bodies[0].positionsKm.back()!=snapshot->positionKm(399)||
+     trail->bodies[0].positionsKm.front()==trail->bodies[0].positionsKm.back())
+   throw std::runtime_error("ephemeris trail endpoints: "+error);
   const auto saved=moonState;
   if(spice.sampleState(123456789,399,epoch,moonState,error)||error.empty()||
      moonState.positionKm!=saved.positionKm||moonState.targetId!=saved.targetId)

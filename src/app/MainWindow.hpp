@@ -10,6 +10,7 @@
 #include <QTimer>
 namespace atlas {
 class EarthViewport;
+class SolarSystemDialog;
 class MainWindow final:public QMainWindow {
  Q_OBJECT
 public:
@@ -22,6 +23,8 @@ public:
  void focusEarthMoonTarget(bool moon);
  void focusDaylight();
  void setSimulationTimeUtc(const QDateTime& utc);
+ void openSolarNavigator();
+ bool captureSolarNavigator(const QString& path);
  bool captureViewport(const QString& outputPath);
  bool captureWorkbench(const QString& outputPath);
 private:
@@ -29,6 +32,7 @@ private:
  void refreshStatus();
  void setImageReady(const QString& path,const QString& hash);
  EarthViewport* viewport_=nullptr;
+ SolarSystemDialog* solarDialog_=nullptr;
  QDateTimeEdit* timeEdit_=nullptr;
  QLabel* solarInfo_=nullptr;
  QLabel* selectedName_=nullptr;

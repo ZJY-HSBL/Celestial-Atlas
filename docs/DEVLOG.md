@@ -19,3 +19,11 @@
 - Added a real Qt solar-system navigator with two zoom presets, live simulation time, projected J2000 coordinates and a full XYZ table. Moon symbol is omitted at AU scale; its coordinates remain listed. No fictitious orbits or imagery.
 - Fixed stale lunar-frame handling when a position sample fails; shared-space samples must have identical epochs. Updated screenshot provenance version.
 - Added catalog and full real-kernel snapshot tests. Existing CI gates v0.8.0 packaging on core, CSPICE Windows and Linux Earth–Moon render verification. The new navigator has not yet received its own pixel regression or Windows GPU test; no claim of full 3D solar-system rendering.
+
+## v0.9.0 — 3D Solar System Navigation
+
+- v0.8.0 successfully passed all jobs and was published (run 47640301682).
+- Replaced the fixed XY view with an interactive perspective projection of actual JPL J2000 positions; added double-precision focus-relative camera, depth sorting, marker picking and table-row follow.
+- Added explicitly dated 365-day historical paths using 129 ephemeris samples per selected planetary body; no synthetic closed orbit. Missing kernel coverage clears the paths.
+- Added camera and missing-kernel tests, actual Qt navigator screenshot CLI and Linux CI capture with provenance. Existing OpenGL globe regression remains mandatory.
+- Centralized application version in CMake. Remaining: GPU multi-body textured sphere rendering, precision Earth orientation and real Windows GPU testing. The current 3D navigator renders markers via Qt painter, not textured planets.

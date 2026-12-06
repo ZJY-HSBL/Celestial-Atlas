@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(CelestialAtlas VERSION 0.8.0 LANGUAGES CXX)
+project(CelestialAtlas VERSION 0.9.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -15,7 +15,9 @@ add_library(atlas_astronomy STATIC
  src/astronomy/EarthMoonSystem.cpp
  src/astronomy/SpiceEphemeris.cpp
  src/universe/UniverseSnapshot.cpp
- src/universe/BodyCatalog.cpp)
+ src/universe/BodyCatalog.cpp
+ src/universe/OrbitCamera.cpp
+ src/universe/EphemerisTrails.cpp)
 if(ATLAS_ENABLE_CSPICE)
  find_path(CSPICE_INCLUDE_DIR NAMES SpiceUsr.h PATHS "${CSPICE_ROOT}/include" NO_DEFAULT_PATH REQUIRED)
  find_file(CSPICE_LIBRARY NAMES cspice.a cspice.lib PATHS "${CSPICE_ROOT}/lib" NO_DEFAULT_PATH REQUIRED)
@@ -50,6 +52,9 @@ if(BUILD_TESTING)
  add_executable(atlas_catalog_tests tests/BodyCatalogTests.cpp)
  target_link_libraries(atlas_catalog_tests PRIVATE atlas_astronomy)
  add_test(NAME body_catalog COMMAND atlas_catalog_tests)
+ add_executable(atlas_camera_tests tests/OrbitCameraTests.cpp)
+ target_link_libraries(atlas_camera_tests PRIVATE atlas_astronomy)
+ add_test(NAME orbit_camera COMMAND atlas_camera_tests)
  if(ATLAS_ENABLE_CSPICE)
   add_executable(atlas_spice_kernel_tests tests/SpiceKernelTests.cpp)
   target_link_libraries(atlas_spice_kernel_tests PRIVATE atlas_astronomy)
@@ -66,6 +71,7 @@ if(ATLAS_BUILD_GUI)
   set(CMAKE_AUTOMOC ON)
   set(CMAKE_AUTORCC ON)
   add_executable(CelestialAtlas src/app/main.cpp src/app/MainWindow.hpp src/app/MainWindow.cpp src/app/SolarSystemDialog.hpp src/app/SolarSystemDialog.cpp src/app/TextureDownloader.hpp src/app/TextureDownloader.cpp src/render/EarthViewport.hpp src/render/EarthViewport.cpp assets/shaders.qrc)
+  target_compile_definitions(CelestialAtlas PRIVATE ATLAS_VERSION="${PROJECT_VERSION}")
   target_link_libraries(CelestialAtlas PRIVATE atlas_astronomy Qt6::Core Qt6::Widgets Qt6::Gui Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Network)
   if(WIN32)
    set_target_properties(CelestialAtlas PROPERTIES WIN32_EXECUTABLE TRUE)

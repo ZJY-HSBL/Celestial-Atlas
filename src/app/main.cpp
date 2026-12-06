@@ -22,7 +22,7 @@ int main(int argc,char* argv[]){
  QApplication app(argc,argv);
  QCoreApplication::setOrganizationName("CelestialAtlas");
  QCoreApplication::setApplicationName("CelestialAtlas");
- QCoreApplication::setApplicationVersion("0.7.0");
+ QCoreApplication::setApplicationVersion(ATLAS_VERSION);
  QCommandLineParser parser;
  parser.setApplicationDescription("Celestial Atlas earth visualization and scientific capture");
  parser.addHelpOption();
@@ -36,6 +36,8 @@ int main(int argc,char* argv[]){
  QCommandLineOption sceneOpt("scene","Select earth, moon or system before capture","body");
  QCommandLineOption scaleOpt("system-scale","Earth-Moon distance setting: true or compressed","mode");
  parser.addOption(scaleOpt);
+ QCommandLineOption solarCaptureOpt("solar-screenshot","Capture real solar-system 3D navigator including sampled trails","path");
+ parser.addOption(solarCaptureOpt);
  QCommandLineOption utcOpt("utc","Set a fixed simulation UTC ISO 8601 time, such as 2024-03-25T07:00:00Z","timestamp");
  parser.addOption(utcOpt);
  parser.addOption(textureOpt);parser.addOption(moonTextureOpt);
@@ -84,6 +86,11 @@ int main(int argc,char* argv[]){
   window.setSimulationTimeUtc(utc);
  }
  window.show();
+ if(parser.isSet(solarCaptureOpt)){
+  window.openSolarNavigator();
+  QTimer::singleShot(1000,&app,[&]{app.exit(window.captureSolarNavigator(parser.value(solarCaptureOpt))?0:7);});
+  return app.exec();
+ }
  if(parser.isSet(captureOpt)||parser.isSet(workbenchOpt)){
   QTimer::singleShot(1200,&app,[&]{
    window.focusDaylight();

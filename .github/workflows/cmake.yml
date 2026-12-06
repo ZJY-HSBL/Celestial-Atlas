@@ -84,12 +84,12 @@ jobs:
           }
           & (Join-Path $dist "CelestialAtlas.exe") --spice-self-test
           if ($LASTEXITCODE -ne 0) { throw "Packaged Windows executable failed real NASA SPICE self-test" }
-          Compress-Archive -Path $dist -DestinationPath (Join-Path $PWD "CelestialAtlas-v0.8.0-Windows-x64.zip") -Force
-          Get-FileHash "CelestialAtlas-v0.8.0-Windows-x64.zip" -Algorithm SHA256 | Format-List
+          Compress-Archive -Path $dist -DestinationPath (Join-Path $PWD "CelestialAtlas-v0.9.0-Windows-x64.zip") -Force
+          Get-FileHash "CelestialAtlas-v0.9.0-Windows-x64.zip" -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: windows-portable-x64
-          path: CelestialAtlas-v0.8.0-Windows-x64.zip
+          path: CelestialAtlas-v0.9.0-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -131,6 +131,22 @@ jobs:
           export ATLAS_SPICE_MOON_FK="$RUNNER_TEMP/kernels/moon_de440_250416.tf"
           export ATLAS_SPICE_MOON_PCK="$RUNNER_TEMP/kernels/moon_pa_de440_200625.bpc"
           ctest --test-dir build-gui --output-on-failure
+      - name: Capture real 3D solar system navigator
+        shell: bash
+        run: |
+          env ATLAS_SPICE_KERNEL_DIR="$RUNNER_TEMP/kernels" LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=3.3 QT_QPA_PLATFORM=xcb \
+            xvfb-run -a -s "-screen 0 1280x900x24" ./build-gui/CelestialAtlas --utc 2024-04-08T18:00:00Z --solar-screenshot "$PWD/CelestialAtlas-solar-3d.png"
+          /usr/bin/python3 - <<'PY'
+          import json
+          from PIL import Image
+          im=Image.open("CelestialAtlas-solar-3d.png").convert("RGB")
+          assert im.width>=900 and im.height>=500
+          colors=im.getcolors(im.width*im.height)
+          assert colors and len(colors)>100
+          assert sum(n for n,c in colors if c==(255,210,119))>5, "Sun marker missing"
+          m=json.load(open("CelestialAtlas-solar-3d.png.provenance.json"))
+          assert m["trail_samples_per_body"]==129 and m["trail_days"]==365
+          PY
       - name: Fetch verified NASA Blue Marble satellite mosaic
         shell: bash
         run: |
@@ -306,10 +322,12 @@ jobs:
             earth-moon-geometry-metrics.json
             CelestialAtlas-em-*.png
             CelestialAtlas-em-*.png.provenance.json
+            CelestialAtlas-solar-3d.png
+            CelestialAtlas-solar-3d.png.provenance.json
           if-no-files-found: error
           retention-days: 30
 
-  release-v0_8_0:
+  release-v0_9_0:
     needs: [core-linux, gui-windows, render-linux]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -327,17 +345,17 @@ jobs:
         with:
           name: verified-earth-render
           path: .
-      - name: Publish immutable v0.8.0 source, portable and real screenshot
+      - name: Publish immutable v0.9.0 source, portable and real screenshot
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if gh release view v0.8.0 >/dev/null 2>&1; then
-            echo "Version v0.8.0 already published. Refusing to overwrite an immutable release."
+          if gh release view v0.9.0 >/dev/null 2>&1; then
+            echo "Version v0.9.0 already published. Refusing to overwrite an immutable release."
             exit 0
           fi
-          test -s CelestialAtlas-v0.8.0-Windows-x64.zip
-          git archive --format=zip --output=CelestialAtlas-v0.8.0-source.zip HEAD
+          test -s CelestialAtlas-v0.9.0-Windows-x64.zip
+          git archive --format=zip --output=CelestialAtlas-v0.9.0-source.zip HEAD
           test -s CelestialAtlas-real-viewport.png
           test -s CelestialAtlas-real-workbench.png
           test -s CelestialAtlas-real-moon-workbench.png
@@ -345,10 +363,10 @@ jobs:
           test -s CelestialAtlas-moon-new-20240408.png
           test -s lunar-render-metrics.json
           test -s earth-moon-geometry-metrics.json
-          sha256sum CelestialAtlas-v0.8.0-*.zip CelestialAtlas-real-*.png CelestialAtlas-moon-*.png CelestialAtlas-em-*.png > SHA256SUMS.txt
-          gh release create v0.8.0 \
-            CelestialAtlas-v0.8.0-source.zip \
-            CelestialAtlas-v0.8.0-Windows-x64.zip \
+          sha256sum CelestialAtlas-v0.9.0-*.zip CelestialAtlas-real-*.png CelestialAtlas-moon-*.png CelestialAtlas-em-*.png CelestialAtlas-solar-3d.png > SHA256SUMS.txt
+          gh release create v0.9.0 \
+            CelestialAtlas-v0.9.0-source.zip \
+            CelestialAtlas-v0.9.0-Windows-x64.zip \
             SHA256SUMS.txt \
             CelestialAtlas-real-viewport.png \
             CelestialAtlas-real-viewport.png.provenance.json \
@@ -372,7 +390,9 @@ jobs:
             CelestialAtlas-em-20240408-workbench.png.provenance.json \
             CelestialAtlas-em-true-scale.png \
             CelestialAtlas-em-true-scale.png.provenance.json \
+            CelestialAtlas-solar-3d.png \
+            CelestialAtlas-solar-3d.png.provenance.json \
             --target "${GITHUB_SHA}" \
-            --title 'Celestial Atlas v0.8.0 — Solar System Ephemeris Navigator' \
+            --title 'Celestial Atlas v0.9.0 — 3D Solar System Navigation' \
             --prerelease \
-            --notes 'Solar-system ephemeris navigator: synchronized JPL DE442s Sun-centered J2000 XY projection and XYZ table with explicit planet-system barycenter labels, full and inner-system presets. Windows CSPICE and Linux real Earth-Moon rendering are CI-gated. This is a two-dimensional scientific position view, not full three-dimensional solar-system rendering. Earth orientation remains approximate. See docs/DEVLOG.md.'
+            --notes 'Interactive 3D perspective JPL ephemeris navigation, camera orbit/zoom/follow, and dated 365-day historical trajectories sampled at 129 real epochs. Actual Qt navigator screenshot and existing OpenGL Earth-Moon regressions are CI-gated. Markers are not planet meshes or physical radii; precise Earth attitude remains future work.'
