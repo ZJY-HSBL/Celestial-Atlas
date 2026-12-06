@@ -1,4 +1,5 @@
 #include "render/EarthViewport.hpp"
+#include "universe/UniverseSnapshot.hpp"
 #include <QImage>
 #include <QMouseEvent>
 #include <QPainter>
@@ -64,6 +65,10 @@ void EarthViewport::updateSystemCamera(){
  if(systemCameraMode_==1){cameraTarget_=QVector3D{};return;}
  if(systemCameraMode_==2){cameraTarget_=moonCenterScene_;return;}
  cameraTarget_=moonCenterScene_*0.5f;
+}
+void EarthViewport::focusSystemOverview(){
+ systemCameraMode_=0;updateSystemCamera();
+ if(!systemValid_){update();return;}
  const auto direction=moonCenterScene_.normalized();
  QVector3D side=QVector3D::crossProduct(direction,QVector3D(0,1,0));
  if(side.lengthSquared()<0.01f)side=QVector3D::crossProduct(direction,QVector3D(0,0,1));
@@ -72,9 +77,7 @@ void EarthViewport::updateSystemCamera(){
  yaw_=std::atan2(side.z(),side.x())*deg;
  pitch_=19.0f;
  radius_=std::max(9.0f,moonCenterScene_.length()*2.2f);
-}
-void EarthViewport::focusSystemOverview(){
- systemCameraMode_=0;updateSystemCamera();update();
+ update();
 }
 void EarthViewport::focusSystemEarth(){
  if(scene_!=Scene::EarthMoon)return;
@@ -91,7 +94,10 @@ void EarthViewport::setDistanceCompression(double factor){
   systemLayout_=astro::earthMoonLayout(trueMoonJ2000Km_,distanceCompression_);
   const auto& center=systemLayout_.moonCenterJ2000EarthRadii;
   moonCenterScene_=QVector3D(float(center[0]),float(center[2]),float(center[1]));
-  if(scene_==Scene::EarthMoon){updateSystemCamera();update();}
+  if(scene_==Scene::EarthMoon){
+   if(systemCameraMode_==0)focusSystemOverview();
+   else {updateSystemCamera();update();}
+  }
  }
 }
 void EarthViewport::setEarthMoonSystem(const astro::SolarLunarSample& data,
@@ -108,13 +114,20 @@ void EarthViewport::setEarthMoonSystem(const astro::SolarLunarSample& data,
  moonMeToJ2000Scene_.setRow(0,QVector4D(float(r[0]),float(r[2]),float(r[1]),0));
  moonMeToJ2000Scene_.setRow(1,QVector4D(float(r[6]),float(r[8]),float(r[7]),0));
  moonMeToJ2000Scene_.setRow(2,QVector4D(float(r[3]),float(r[5]),float(r[4]),0));
- const auto& sun=data.earthToSunJ2000Km;
- const auto& moon=data.earthToMoonJ2000Km;
- sunInertialScene_=QVector3D(float(sun[0]),float(sun[2]),float(sun[1])).normalized();
- moonSunInertialScene_=QVector3D(float(sun[0]-moon[0]),float(sun[2]-moon[2]),
-                               float(sun[1]-moon[1])).normalized();
+ // Keep physical coordinates independent of presentation-distance compression.
+ // Both light directions are computed from the same double-precision snapshot.
+ try {
+  const universe::UniverseSnapshot snapshot(universe::earthId,data.ephemerisTimeTdbSeconds,
+   {{universe::sunId,data.earthToSunJ2000Km},{universe::moonId,data.earthToMoonJ2000Km}});
+  const auto sun=snapshot.relativeKm(universe::sunId,universe::earthId);
+  const auto moonSun=snapshot.relativeKm(universe::sunId,universe::moonId);
+  sunInertialScene_=QVector3D(float(sun[0]),float(sun[2]),float(sun[1])).normalized();
+  moonSunInertialScene_=QVector3D(float(moonSun[0]),float(moonSun[2]),float(moonSun[1])).normalized();
+ } catch(const std::exception&){clearEarthMoonSystem();return;}
+ const bool firstValid=!systemValid_;
  systemValid_=true;
- updateSystemCamera();update();
+ if(firstValid&&scene_==Scene::EarthMoon&&systemCameraMode_==0)focusSystemOverview();
+ else {updateSystemCamera();update();}
 }
 void EarthViewport::clearEarthMoonSystem(){systemValid_=false;update();}
 void EarthViewport::setScene(Scene scene){

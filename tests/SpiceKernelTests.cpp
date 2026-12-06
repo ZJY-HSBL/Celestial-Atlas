@@ -23,6 +23,26 @@ int main(int argc,char** argv){
   if(!(eclipse.lunar.illuminatedFraction<0.01))throw std::runtime_error("eclipse epoch is not near new Moon");
   if(!(eclipse.lunar.moonDistanceKm>340000&&eclipse.lunar.moonDistanceKm<410000))throw std::runtime_error("moon distance unphysical");
   if(!(eclipse.lunar.sunDistanceKm>145000000&&eclipse.lunar.sunDistanceKm<155000000))throw std::runtime_error("sun distance unphysical");
+  const auto epoch=sys_days{year{2024}/April/8}+hours(18);
+  atlas::astro::GeometricState moonState, inverse, marsBarycenter;
+  if(!spice.sampleState(301,399,epoch,moonState,error))throw std::runtime_error(error);
+  if(!spice.sampleState(399,301,epoch,inverse,error))throw std::runtime_error(error);
+  if(!spice.sampleState(4,10,epoch,marsBarycenter,error))throw std::runtime_error(error);
+  if(moonState.epochTdbSeconds!=eclipse.ephemerisTimeTdbSeconds||
+     moonState.targetId!=301||moonState.observerId!=399)throw std::runtime_error("generic state metadata");
+  for(int i=0;i<3;++i){
+   if(std::abs(moonState.positionKm[i]-eclipse.earthToMoonJ2000Km[i])>1e-6||
+      std::abs(moonState.positionKm[i]+inverse.positionKm[i])>1e-6||
+      std::abs(moonState.velocityKmPerSecond[i]+inverse.velocityKmPerSecond[i])>1e-9)
+    throw std::runtime_error("generic state disagrees with legacy or inverse state");
+  }
+  const auto marsDistance=std::hypot(marsBarycenter.positionKm[0],marsBarycenter.positionKm[1],marsBarycenter.positionKm[2]);
+  if(!(marsDistance>190000000&&marsDistance<260000000))throw std::runtime_error("Mars barycenter distance invalid");
+  const auto saved=moonState;
+  if(spice.sampleState(123456789,399,epoch,moonState,error)||error.empty()||
+     moonState.positionKm!=saved.positionKm||moonState.targetId!=saved.targetId)
+   throw std::runtime_error("missing target did not fail closed");
+  if(!spice.sampleState(301,399,epoch,moonState,error))throw std::runtime_error("provider did not recover after error: "+error);
   // Total lunar eclipse 2024-03-25 (penumbral) occurs near full Moon.
   const auto full=sample(2024,3,25,7);
   if(!(full.lunar.illuminatedFraction>0.99))throw std::runtime_error("lunar eclipse epoch not near full Moon");

@@ -4,6 +4,10 @@
 
 [Releases](https://github.com/ZJY-HSBL/Celestial-Atlas/releases) · [CI](https://github.com/ZJY-HSBL/Celestial-Atlas/actions) · [Scientific Integrity](docs/scientific-integrity.md) · [SPICE Guide](docs/SPICE-INTEGRATION.md)
 
+## Development — Universe Core (first increment)
+
+The main branch introduces an immutable geometric J2000 snapshot, generic NAIF target/observer state queries (position and velocity), and double-precision camera-relative coordinate conversion. The shared Earth–Moon view uses the snapshot for physical lighting vectors; overview orbit/zoom are preserved across ephemeris refreshes. Full multi-body rendering, Earth orientation and large-scale camera integration remain future work. See [development log](docs/DEVLOG.md) and [architecture](docs/architecture.md).
+
 ## v0.7.0 — Precision Earth–Moon on Windows / Windows 原生 CSPICE
 
 **New in v0.7.0:** The Windows x64 CI now builds with the **official NASA NAIF CSPICE N0067 Visual C 64-bit toolkit**, tests JPL DE442s and lunar DE440 PCK/FK numerical queries, and bundles the four unmodified JPL kernels with source provenance alongside the portable executable. The Windows executable must pass `--spice-self-test` directly from the release folder before the release pipeline can finish.

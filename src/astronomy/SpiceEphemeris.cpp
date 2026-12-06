@@ -99,6 +99,30 @@ bool SpiceEphemeris::sample(std::chrono::system_clock::time_point utc,
  return false;
 #endif
 }
+bool SpiceEphemeris::sampleState(int targetId,int observerId,std::chrono::system_clock::time_point utc,
+ GeometricState& value,std::string& error) const {
+ error.clear();
+#if ATLAS_HAS_CSPICE
+ std::lock_guard guard(spiceMutex());
+ if(!ready_){error="No valid SPICE kernels loaded";return false;}
+ SpiceDouble et=0, state[6]{}, lt=0;
+ const auto stamp=isoUtc(utc);
+ str2et_c(stamp.c_str(),&et);
+ if(failed_c()){error=spiceError();return false;}
+ spkez_c(targetId,et,"J2000","NONE",observerId,state,&lt);
+ if(failed_c()){error=spiceError();return false;}
+ if(!std::isfinite(et)||!std::all_of(state,state+6,[](double n){return std::isfinite(n);})){
+  error="Non-finite geometric SPICE state";return false;
+ }
+ GeometricState result;
+ result.targetId=targetId;result.observerId=observerId;result.epochTdbSeconds=et;
+ for(int i=0;i<3;++i){result.positionKm[i]=state[i];result.velocityKmPerSecond[i]=state[i+3];}
+ value=result;return true;
+#else
+ (void)targetId;(void)observerId;(void)utc;(void)value;
+ error="CSPICE not enabled; geometric J2000 state unavailable";return false;
+#endif
+}
 bool SpiceEphemeris::loadMoonOrientation(const std::string& frameKernel,const std::string& lunarPck,
  std::string& error){
  error.clear();

@@ -21,6 +21,14 @@ struct SolarLunarSample {
  Vec3 earthToMoonJ2000Km{};
  double ephemerisTimeTdbSeconds=0.0;
 };
+// A geometric J2000 target relative to an observer (NAIF IDs), km and km/s.
+struct GeometricState {
+ int targetId=0;
+ int observerId=0;
+ Vec3 positionKm{};
+ Vec3 velocityKmPerSecond{};
+ double epochTdbSeconds=0.0;
+};
 // Only reports real JPL SPK samples when built with ATLAS_ENABLE_CSPICE and
 // after valid user-provided LSK/SPK kernels are explicitly loaded.
 class SpiceEphemeris final {
@@ -32,6 +40,9 @@ public:
  static bool builtWithSpice();
  bool loadKernels(const std::string& lsk,const std::string& spk,std::string& error);
  bool sample(std::chrono::system_clock::time_point utc,SolarLunarSample& value,std::string& error) const;
+ // Returns false without changing value if kernels or the requested state are unavailable.
+ bool sampleState(int targetId,int observerId,std::chrono::system_clock::time_point utc,
+                  GeometricState& value,std::string& error) const;
  bool loadMoonOrientation(const std::string& frameKernel,const std::string& lunarPck,std::string& error);
  bool sampleMoonBodyFrame(std::chrono::system_clock::time_point utc,LunarBodyFrame& value,std::string& error) const;
  bool lunarOrientationReady()const{return moonOrientationReady_;}

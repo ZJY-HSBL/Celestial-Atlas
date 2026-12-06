@@ -84,12 +84,12 @@ jobs:
           }
           & (Join-Path $dist "CelestialAtlas.exe") --spice-self-test
           if ($LASTEXITCODE -ne 0) { throw "Packaged Windows executable failed real NASA SPICE self-test" }
-          Compress-Archive -Path $dist -DestinationPath (Join-Path $PWD "CelestialAtlas-v0.7.0-Windows-x64.zip") -Force
-          Get-FileHash "CelestialAtlas-v0.7.0-Windows-x64.zip" -Algorithm SHA256 | Format-List
+          Compress-Archive -Path $dist -DestinationPath (Join-Path $PWD "CelestialAtlas-v0.7.1-Windows-x64.zip") -Force
+          Get-FileHash "CelestialAtlas-v0.7.1-Windows-x64.zip" -Algorithm SHA256 | Format-List
       - uses: actions/upload-artifact@v4
         with:
           name: windows-portable-x64
-          path: CelestialAtlas-v0.7.0-Windows-x64.zip
+          path: CelestialAtlas-v0.7.1-Windows-x64.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -309,7 +309,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  release-v0_7_0:
+  release-v0_7_1:
     needs: [core-linux, gui-windows, render-linux]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -327,17 +327,17 @@ jobs:
         with:
           name: verified-earth-render
           path: .
-      - name: Publish immutable v0.7.0 source, portable and real screenshot
+      - name: Publish immutable v0.7.1 source, portable and real screenshot
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          if gh release view v0.7.0 >/dev/null 2>&1; then
-            echo "Version v0.7.0 already published. Refusing to overwrite an immutable release."
+          if gh release view v0.7.1 >/dev/null 2>&1; then
+            echo "Version v0.7.1 already published. Refusing to overwrite an immutable release."
             exit 0
           fi
-          test -s CelestialAtlas-v0.7.0-Windows-x64.zip
-          git archive --format=zip --output=CelestialAtlas-v0.7.0-source.zip HEAD
+          test -s CelestialAtlas-v0.7.1-Windows-x64.zip
+          git archive --format=zip --output=CelestialAtlas-v0.7.1-source.zip HEAD
           test -s CelestialAtlas-real-viewport.png
           test -s CelestialAtlas-real-workbench.png
           test -s CelestialAtlas-real-moon-workbench.png
@@ -345,10 +345,10 @@ jobs:
           test -s CelestialAtlas-moon-new-20240408.png
           test -s lunar-render-metrics.json
           test -s earth-moon-geometry-metrics.json
-          sha256sum CelestialAtlas-v0.7.0-*.zip CelestialAtlas-real-*.png CelestialAtlas-moon-*.png CelestialAtlas-em-*.png > SHA256SUMS.txt
-          gh release create v0.7.0 \
-            CelestialAtlas-v0.7.0-source.zip \
-            CelestialAtlas-v0.7.0-Windows-x64.zip \
+          sha256sum CelestialAtlas-v0.7.1-*.zip CelestialAtlas-real-*.png CelestialAtlas-moon-*.png CelestialAtlas-em-*.png > SHA256SUMS.txt
+          gh release create v0.7.1 \
+            CelestialAtlas-v0.7.1-source.zip \
+            CelestialAtlas-v0.7.1-Windows-x64.zip \
             SHA256SUMS.txt \
             CelestialAtlas-real-viewport.png \
             CelestialAtlas-real-viewport.png.provenance.json \
@@ -373,6 +373,6 @@ jobs:
             CelestialAtlas-em-true-scale.png \
             CelestialAtlas-em-true-scale.png.provenance.json \
             --target "${GITHUB_SHA}" \
-            --title 'Celestial Atlas v0.7.0 — Windows NAIF CSPICE + JPL Earth-Moon Shared 3D Space' \
+            --title 'Celestial Atlas v0.7.1 — Universe Core foundation' \
             --prerelease \
-            --notes 'C++20/Qt6/OpenGL native astronomy preview. Linux CI downloads official NASA NAIF CSPICE/JPL ephemerides and real LROC LRO lunar and Blue Marble Earth mosaics. Both scenes render actual OpenGL screenshots with source provenance; numerical Moon-phase and eclipse-epoch tests still use official kernels. Linux CSPICE-enabled builds render a shared J2000 Earth-Moon scene using actual JPL Moon center coordinates, DE440 orientation and real NASA imagery; two epochs and both true/compressed distance scales are verified, alongside full/new Moon screenshots. Windows fallback remains a fixed survey lamp without SPICE. Windows portable build is compiled WITHOUT CSPICE and correctly labels precision Moon values unavailable. Earth sunlight/rotation remains approximate; precise Earth orientation is not yet implemented. No fake planetary images. See SPICE-INTEGRATION.md and README-WINDOWS.md.'
+            --notes 'Universe Core first increment: validated geometric J2000 snapshots, generic NAIF target/observer states, double-precision camera-relative conversion, and persistent Earth-Moon overview camera. Windows x64 is built with official CSPICE and packaged JPL kernels; Linux validates rendered pixels. Earth orientation remains approximate; full solar-system rendering and Windows GPU testing remain future work. See docs/DEVLOG.md and docs/SPICE-INTEGRATION.md.'
