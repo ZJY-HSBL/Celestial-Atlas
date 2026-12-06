@@ -17,7 +17,8 @@ add_library(atlas_astronomy STATIC
  src/universe/UniverseSnapshot.cpp
  src/universe/BodyCatalog.cpp
  src/universe/OrbitCamera.cpp
- src/universe/EphemerisTrails.cpp)
+ src/universe/EphemerisTrails.cpp
+ src/universe/SpatialCamera.cpp)
 if(ATLAS_ENABLE_CSPICE)
  find_path(CSPICE_INCLUDE_DIR NAMES SpiceUsr.h PATHS "${CSPICE_ROOT}/include" NO_DEFAULT_PATH REQUIRED)
  find_file(CSPICE_LIBRARY NAMES cspice.a cspice.lib PATHS "${CSPICE_ROOT}/lib" NO_DEFAULT_PATH REQUIRED)
@@ -55,6 +56,9 @@ if(BUILD_TESTING)
  add_executable(atlas_camera_tests tests/OrbitCameraTests.cpp)
  target_link_libraries(atlas_camera_tests PRIVATE atlas_astronomy)
  add_test(NAME orbit_camera COMMAND atlas_camera_tests)
+ add_executable(atlas_spatial_tests tests/SpatialCameraTests.cpp)
+ target_link_libraries(atlas_spatial_tests PRIVATE atlas_astronomy)
+ add_test(NAME spatial_camera COMMAND atlas_spatial_tests)
  if(ATLAS_ENABLE_CSPICE)
   add_executable(atlas_spice_kernel_tests tests/SpiceKernelTests.cpp)
   target_link_libraries(atlas_spice_kernel_tests PRIVATE atlas_astronomy)
@@ -70,7 +74,7 @@ if(ATLAS_BUILD_GUI)
  else()
   set(CMAKE_AUTOMOC ON)
   set(CMAKE_AUTORCC ON)
-  add_executable(CelestialAtlas src/app/main.cpp src/app/MainWindow.hpp src/app/MainWindow.cpp src/app/SolarSystemDialog.hpp src/app/SolarSystemDialog.cpp src/app/TextureDownloader.hpp src/app/TextureDownloader.cpp src/render/EarthViewport.hpp src/render/EarthViewport.cpp assets/shaders.qrc)
+  add_executable(CelestialAtlas src/app/main.cpp src/app/ExplorerWindow.cpp src/app/ExplorerWindow.hpp src/render/UniverseViewport.cpp src/render/UniverseViewport.hpp src/app/MainWindow.hpp src/app/MainWindow.cpp src/app/SolarSystemDialog.hpp src/app/SolarSystemDialog.cpp src/app/TextureDownloader.hpp src/app/TextureDownloader.cpp src/render/EarthViewport.hpp src/render/EarthViewport.cpp assets/shaders.qrc)
   target_compile_definitions(CelestialAtlas PRIVATE ATLAS_VERSION="${PROJECT_VERSION}")
   target_link_libraries(CelestialAtlas PRIVATE atlas_astronomy Qt6::Core Qt6::Widgets Qt6::Gui Qt6::OpenGL Qt6::OpenGLWidgets Qt6::Network)
   if(WIN32)

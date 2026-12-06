@@ -1,7 +1,7 @@
 name: Build, Test and Release
 on:
   push:
-    branches: [main]
+    branches: [main, 'rebuild/**']
   pull_request:
   workflow_dispatch:
 
@@ -156,6 +156,26 @@ jobs:
         run: |
           /usr/bin/python3 scripts/fetch_nasa_moon.py --output "$RUNNER_TEMP/lroc_color_2k.jpg"
           test -s "$RUNNER_TEMP/lroc_color_2k.jpg"
+      - name: Validate experimental unified GPU sphere renderer
+        shell: bash
+        run: |
+          for body in 399 301; do
+            env ATLAS_SPICE_KERNEL_DIR="$RUNNER_TEMP/kernels" LIBGL_ALWAYS_SOFTWARE=1 MESA_GL_VERSION_OVERRIDE=3.3 QT_QPA_PLATFORM=xcb \
+              xvfb-run -a -s "-screen 0 1280x900x24" ./build-gui/CelestialAtlas --explore --explorer-focus "$body" --utc 2024-03-25T07:00:00Z --texture "$RUNNER_TEMP/bluemarble-2048.png" --moon-texture "$RUNNER_TEMP/lroc_color_2k.jpg" --explorer-screenshot "$PWD/CelestialAtlas-explorer-$body.png"
+          done
+          /usr/bin/python3 - <<'PY'
+          import json
+          from PIL import Image
+          for body in (399,301):
+              path=f"CelestialAtlas-explorer-{body}.png"
+              im=Image.open(path).convert("RGB")
+              center=im.crop((im.width//3,im.height//3,im.width*2//3,im.height*2//3))
+              colors=center.getcolors(center.width*center.height)
+              assert colors and len(colors)>100, "GPU sphere texture absent"
+              assert sum(n for n,(r,g,b) in colors if max(r,g,b)>35)>center.width*center.height*0.05
+              m=json.load(open(path+".provenance.json"))
+              assert m["focus_naif_id"]==body and m["physical_scale"]
+          PY
       - name: Run real C++ OpenGL renderer under Xvfb/Mesa
         shell: bash
         run: |
@@ -324,6 +344,8 @@ jobs:
             CelestialAtlas-em-*.png.provenance.json
             CelestialAtlas-solar-3d.png
             CelestialAtlas-solar-3d.png.provenance.json
+            CelestialAtlas-explorer-*.png
+            CelestialAtlas-explorer-*.png.provenance.json
           if-no-files-found: error
           retention-days: 30
 

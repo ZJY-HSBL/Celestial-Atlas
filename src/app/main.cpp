@@ -1,4 +1,6 @@
 #include "app/MainWindow.hpp"
+#include "app/ExplorerWindow.hpp"
+#include "app/TextureDownloader.hpp"
 #include <QApplication>
 #include <QCoreApplication>
 #include <QCommandLineParser>
@@ -26,6 +28,10 @@ int main(int argc,char* argv[]){
  QCommandLineParser parser;
  parser.setApplicationDescription("Celestial Atlas earth visualization and scientific capture");
  parser.addHelpOption();
+ QCommandLineOption explorerOpt("explore","Open the experimental unified OpenGL universe explorer");
+ QCommandLineOption explorerCaptureOpt("explorer-screenshot","Capture the new GPU viewport and exit","path");
+ QCommandLineOption explorerFocusOpt("explorer-focus","NAIF focus ID for the new explorer","id","399");
+ parser.addOption(explorerOpt);parser.addOption(explorerCaptureOpt);parser.addOption(explorerFocusOpt);
  QCommandLineOption selfTestOpt("spice-self-test","Run actual NAIF SPICE lunar geometry and frame test using packaged kernels; exit with status.");
  parser.addOption(selfTestOpt);
  parser.addVersionOption();
@@ -73,6 +79,21 @@ int main(int argc,char* argv[]){
            <<" km, illumination="<<sample.lunar.illuminatedFraction
            <<", sub-Earth lon="<<body.subEarthLongitudeDeg<<" deg\n";
   return 0;
+ }
+ if(parser.isSet(explorerOpt)||parser.isSet(explorerCaptureOpt)){
+  const QString earth=parser.isSet(textureOpt)?parser.value(textureOpt):atlas::TextureDownloader::expectedImagePath();
+  const QString moon=parser.isSet(moonTextureOpt)?parser.value(moonTextureOpt):QString{};
+  atlas::ExplorerWindow explorer(earth,moon);
+  if(parser.isSet(utcOpt)){
+   const auto utc=QDateTime::fromString(parser.value(utcOpt),Qt::ISODate);
+   if(!utc.isValid()||utc.timeSpec()==Qt::LocalTime)return 6;
+   explorer.setUtc(utc);
+  }
+  bool valid=false;const int id=parser.value(explorerFocusOpt).toInt(&valid);
+  if(!valid)return 8;
+  explorer.focus(id);explorer.show();
+  if(parser.isSet(explorerCaptureOpt))QTimer::singleShot(1200,&app,[&]{app.exit(explorer.capture(parser.value(explorerCaptureOpt))?0:9);});
+  return app.exec();
  }
  atlas::MainWindow window;
  if(parser.isSet(textureOpt) && !window.loadTextureFromPath(parser.value(textureOpt)))return 3;

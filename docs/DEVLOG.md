@@ -27,3 +27,7 @@
 - Added explicitly dated 365-day historical paths using 129 ephemeris samples per selected planetary body; no synthetic closed orbit. Missing kernel coverage clears the paths.
 - Added camera and missing-kernel tests, actual Qt navigator screenshot CLI and Linux CI capture with provenance. Existing OpenGL globe regression remains mandatory.
 - Centralized application version in CMake. Remaining: GPU multi-body textured sphere rendering, precision Earth orientation and real Windows GPU testing. The current 3D navigator renders markers via Qt painter, not textured planets.
+
+## Rebuild / unified universe — first vertical slice (development branch)
+
+Reviewed actual pinned Celestia and OpenSpace observer, scene graph, navigation and globe APIs; see REBUILD.md. Added an independent double-precision SpatialCamera, shared OpenGL 3.3 sphere rendering, real-scale Sun/Earth/Moon geometry, existing NASA texture loading, explicit barycenter markers, a minimal explorer window and a capture CLI. Added camera tests and real GPU Earth/Moon frame regression steps. No new release or changes to main; CI and visual review required. No external source code copied.
