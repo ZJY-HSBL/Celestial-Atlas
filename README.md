@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/logo.png" alt="Celestial Atlas logo" width="230">
+</p>
+
 # Celestial Atlas / 天穹图鉴
 
 C++ / Qt6 / OpenGL astronomy application using NASA imagery and JPL ephemerides.
