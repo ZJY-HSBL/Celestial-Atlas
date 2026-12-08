@@ -1,20 +1,20 @@
 # Celestial Atlas / 天穹图鉴
 
-**Science-first native C++ astronomy visualization / 基于真实天文数据的原生三维宇宙探索软件。**
+C++ / Qt6 / OpenGL astronomy application using NASA imagery and JPL ephemerides.
 
 [Releases](https://github.com/ZJY-HSBL/Celestial-Atlas/releases) · [CI](https://github.com/ZJY-HSBL/Celestial-Atlas/actions) · [Scientific Integrity](docs/scientific-integrity.md) · [SPICE Guide](docs/SPICE-INTEGRATION.md)
 
-## v0.9.0 development — 3D Solar System Navigation
+## Solar system navigator (v0.9.0 development)
 
 The solar navigator now projects real JPL positions through a double-precision 3D perspective camera. Drag to orbit, scroll to zoom, click markers or table rows to follow an object. Sample the preceding 365 days (129 JPL positions per planet/system) as historical trails; the explicitly dated curves are not complete orbits. Body markers are not physical sphere sizes or observed textures. The Qt painter navigator is separate from the existing OpenGL Earth/Moon globe renderer. CI captures the actual navigator with provenance.
 
-## v0.8.0 — Solar System Ephemeris Navigator
+## Ephemeris calculations (v0.8.0)
 
 The main branch adds a solar-system ephemeris navigator: click the left sidebar button to inspect a synchronized Sun-centered J2000 XY projection and XYZ coordinate table for the Sun, Earth, Moon and seven planetary-system barycenters. Full and inner-system views share the simulation UTC; markers are not physical sizes. No orbit lines or invented textures are shown. The core provides an immutable geometric J2000 snapshot, generic NAIF target/observer state queries (position and velocity), and double-precision camera-relative coordinate conversion. The shared Earth–Moon view uses the snapshot for physical lighting vectors; overview orbit/zoom are preserved across ephemeris refreshes. Full multi-body rendering, Earth orientation and large-scale camera integration remain future work. See [development log](docs/DEVLOG.md) and [architecture](docs/architecture.md).
 
-## v0.7.0 — Precision Earth–Moon on Windows / Windows 原生 CSPICE
+## Earth–Moon viewer
 
-**New in v0.7.0:** The Windows x64 CI now builds with the **official NASA NAIF CSPICE N0067 Visual C 64-bit toolkit**, tests JPL DE442s and lunar DE440 PCK/FK numerical queries, and bundles the four unmodified JPL kernels with source provenance alongside the portable executable. The Windows executable must pass `--spice-self-test` directly from the release folder before the release pipeline can finish.
+The Windows x64 CI builds with the **official NASA NAIF CSPICE N0067 Visual C 64-bit toolkit**, tests JPL DE442s and lunar DE440 PCK/FK numerical queries, and bundles the four unmodified JPL kernels with source provenance alongside the portable executable. The Windows executable must pass `--spice-self-test` directly from the release folder before the release pipeline can finish.
 
 ### Shared Earth–Moon System / 同一空间里的真实地月系统
 
@@ -58,7 +58,7 @@ ctest --test-dir build-core --output-on-failure
 
 For official NAIF C toolkit N0067 and JPL LSK/SPK/PCK/FK kernels, read [docs/SPICE-INTEGRATION.md](docs/SPICE-INTEGRATION.md). Python is used only to prepare optional image/ephemeris resources.
 
-### Scientific boundaries / 科学边界
+### Calculation and rendering limits
 
 - Lunar positions are geometric geocentric J2000, without light-time/stellar aberration or local observer parallax.
 - **Earth orientation is still an approximate GMST model**, not a rigorously UT1/ITRF/EOP-calibrated orientation, even when the Moon and Sun vectors use true JPL positions.
